@@ -83,6 +83,23 @@ export type {
   DashboardRenderOptions,
 } from './usage/dashboard.js';
 
+// Prompt caching (M7): plan and place Anthropic `cache_control` breakpoints on
+// the stable prefix of an agent loop (tools, system, prior turns).
+export {
+  promptCacheMiddleware,
+  planCacheBreakpoints,
+  applyCacheBreakpoints,
+  MAX_CACHE_BREAKPOINTS,
+  ANTHROPIC_PROVIDER_KEY,
+} from './caching/breakpoints.js';
+export type {
+  CacheBreakpoint,
+  CacheBreakpointPlan,
+  CacheBreakpointOptions,
+  CacheBreakpointReason,
+  CacheablePrompt,
+} from './caching/breakpoints.js';
+
 // Pricing (M2): auditable price table + deterministic cost math.
 export { costOf, priceFor, computeCost } from './pricing/cost.js';
 export { defaultPrices } from './pricing/prices.js';
