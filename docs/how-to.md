@@ -15,6 +15,7 @@ All recipes import from the package root and use a gateway-style model
 - [Downshift Opus → Haiku on a soft limit](#downshift-opus--haiku-on-a-soft-limit)
 - [Cap a feature's daily spend alongside a tenant's monthly spend](#cap-a-features-daily-spend-alongside-a-tenants-monthly-spend)
 - [Serve a cached response instead of spending](#serve-a-cached-response-instead-of-spending)
+- [Cache the repeated prefix of an agent loop](#cache-the-repeated-prefix-of-an-agent-loop)
 - [Ship spend to your tracing tool](#ship-spend-to-your-tracing-tool)
 - [Fail closed instead of fail open](#fail-closed-instead-of-fail-open)
 - [Use your own negotiated prices](#use-your-own-negotiated-prices)
@@ -251,6 +252,36 @@ abacus does **not** own a cache — `GovernanceCache` is the hook where yours pl
 in. A `cache` decision serves a hit if you return one; a miss (`undefined`) falls
 through to the live call, which is still metered and charged. Provide
 `lookupGenerate`, `lookupStream`, or both depending on which paths you cache.
+
+---
+
+## Cache the repeated prefix of an agent loop
+
+**Goal:** stop paying full input price for the tools, system prompt and earlier
+turns that every step of an Anthropic agent loop sends again.
+
+```ts
+import { anthropic } from '@ai-sdk/anthropic';
+import { promptCacheMiddleware } from 'abacus';
+
+const model = wrapLanguageModel({
+  model: anthropic('claude-sonnet-4'),
+  middleware: [meteringMiddleware({ sink, prices: defaultPrices }), promptCacheMiddleware()],
+});
+
+await generateText({ model, system, tools, prompt, stopWhen: stepCountIs(10) });
+```
+
+Each step's request is marked at the final message, at the message that ended the
+previous step (so this step reads the cache the previous one wrote), at the end
+of the system prompt and at the last tool. In a two-step tool loop checked
+against `@ai-sdk/anthropic` 3.0.148, the first request carried `cache_control`
+on the tool, the system block and the user message, and the second on those
+three plus the tool result. Breakpoints you place yourself count towards
+Anthropic's limit of four and are left as they are. To see the effect, compare
+`cachedInputTokens` and `cacheWriteInputTokens` on the metered records, or the
+same counts in the `/usage` report. The markers use the Anthropic provider's options key,
+so a model reached another way (the AI Gateway, Bedrock) has not been checked.
 
 ---
 

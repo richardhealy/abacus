@@ -173,6 +173,37 @@ cost nothing extra. Reasoning tokens are part of output and are not charged twic
 model with no entry in the table is metered **without** a cost (and surfaced via
 an `onUnpricedModel` hook) rather than silently billed at `0`.
 
+## Prompt caching
+
+An agent loop re-sends its tool schemas, system prompt and every earlier turn on
+each step. `promptCacheMiddleware` places Anthropic `cache_control` breakpoints
+on that prefix so each step reads it from the cache instead of paying full input
+price for it again:
+
+```ts
+import { anthropic } from '@ai-sdk/anthropic';
+import { meteringMiddleware, promptCacheMiddleware, defaultPrices } from 'abacus';
+
+const model = wrapLanguageModel({
+  model: anthropic('claude-sonnet-4'),
+  middleware: [meteringMiddleware({ sink, prices: defaultPrices }), promptCacheMiddleware()],
+});
+```
+
+On every call it marks up to four positions, in this order of priority: the
+final message (this step writes the whole prompt to the cache), the message that
+ended the previous step's prompt (this step reads what that step wrote), the end
+of the leading system prompt, and the last tool definition. Anthropic accepts at
+most four breakpoints, so any the caller already placed count against that and
+are not marked twice; `maxBreakpoints` lowers the limit. The markers are
+`providerOptions.anthropic.cacheControl: { type: 'ephemeral' }` (the 5-minute
+cache, which is the write rate in `defaultPrices`); other providers ignore them.
+`planCacheBreakpoints` and `applyCacheBreakpoints` are the pure planner and
+writer behind the middleware. The cache reads and writes that result are metered
+and priced like any other usage. Anthropic only caches a prefix above a minimum
+length (1,024 tokens on Sonnet, more on some models), so short prompts are sent
+with markers but not cached.
+
 ## Budgets
 
 A **budget** caps spend for one attribution scope over a window — "$10/month for
