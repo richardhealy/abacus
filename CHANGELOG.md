@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (2026-12-10)
+- `promptCacheMiddleware` plans and places Anthropic `cache_control`
+  breakpoints on the stable prefix of an agent loop (second part of spec
+  milestone M7). Each call is marked at the final message, at the message that
+  ended the previous step's prompt, at the end of the system prompt and at the
+  last tool definition, so each step reads from the cache what the previous
+  step wrote. Breakpoints already on the call count towards Anthropic's limit
+  of four; `maxBreakpoints` lowers it.
+  - `planCacheBreakpoints` and `applyCacheBreakpoints` are the pure planner and
+    writer behind it; `MAX_CACHE_BREAKPOINTS` and `ANTHROPIC_PROVIDER_KEY` are
+    exported with them.
+  - Markers use the 5-minute cache (`{ type: 'ephemeral' }`), matching the
+    write rate in `defaultPrices`. Other providers ignore them.
+  - 15 new tests; 215 in total.
+
 ### Added (2026-11-09)
 - Prompt-cache writes are metered and priced at their own rate (first part of
   spec milestone M7). Until now a cache write was billed as ordinary input, so

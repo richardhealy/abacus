@@ -182,8 +182,22 @@ Milestone checklist derived from [`spec.md`](spec.md). Status legend:
         sink and the OTel span (`abacus.usage.cache_write_input_tokens`) carry
         the new count; records stored by an earlier version count as 0.
         7 new tests (200 total).
-  - [ ] Plan and place `cache_control` breakpoints on the stable prefix of an
-        agent loop (system, tools, prior turns).
+  - [x] Breakpoint planning (2026-12-10). `promptCacheMiddleware` places
+        Anthropic `cache_control` breakpoints on every call, buffered and
+        streaming: the final message (this step writes the prompt), the
+        message that ended the previous step (this step reads what that step
+        wrote), the end of the leading system prompt and the last function
+        tool, in that order of priority. Breakpoints the caller already placed
+        count against Anthropic's limit of four and are not marked twice;
+        `maxBreakpoints` lowers the limit. `planCacheBreakpoints` (pure) and
+        `applyCacheBreakpoints` (copies, never mutates) are exported. Markers
+        are `providerOptions.anthropic.cacheControl: { type: 'ephemeral' }`,
+        checked against `@ai-sdk/anthropic` 3.0.148 in a scratch project (not a
+        dependency): a two-step tool loop sent `cache_control` on the tool,
+        system and user message, then also on the tool result. Not done: the
+        1-hour cache TTL (its write rate is not in the price table), Bedrock
+        and Gateway marker formats, and the hit-rate report below.
+        15 new tests (215 total).
   - [ ] Hit rate and input-token savings in the usage report and dashboard.
   - [ ] A multi-turn agent loop example showing measured savings, attributed
         in `/usage` (definition of done item 5).
