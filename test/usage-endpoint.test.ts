@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MeterRecord, UsageReport } from '../src/index.js';
-import { InMemoryMeterSink, usageHandler } from '../src/index.js';
+import { defaultPrices, InMemoryMeterSink, usageHandler } from '../src/index.js';
 
 function record(overrides: Partial<MeterRecord> = {}): MeterRecord {
   return {
@@ -148,5 +148,31 @@ describe('usageHandler', () => {
 
     expect(report.totals.count).toBe(0);
     expect(report.totals.cost).toBe(0);
+  });
+
+  it('reports cache savings when given a price table', async () => {
+    const cached = record({
+      modelId: 'anthropic/claude-sonnet-4',
+      attribution: { tenant: 'acme' },
+      usage: {
+        inputTokens: 12_000,
+        outputTokens: 100,
+        totalTokens: 12_100,
+        cachedInputTokens: 9_000,
+        cacheWriteInputTokens: 0,
+        reasoningTokens: 0,
+      },
+    });
+    const priced = usageHandler({ source: () => [cached], prices: defaultPrices });
+    const unpriced = usageHandler({ source: () => [cached] });
+
+    const report = (await (await priced(get('http://localhost/usage'))).json()) as UsageReport;
+    const plain = (await (await unpriced(get('http://localhost/usage'))).json()) as UsageReport;
+
+    expect(report.cache.totals.hitRate).toBe(0.75);
+    expect(report.cache.totals.savings?.net).toBe(0.0243);
+    expect(report.cache.byDimension.tenant?.[0]).toMatchObject({ key: 'acme', hitRate: 0.75 });
+    expect(plain.cache.totals.hitRate).toBe(0.75);
+    expect(plain.cache.totals.savings).toBeNull();
   });
 });

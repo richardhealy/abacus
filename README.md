@@ -204,6 +204,13 @@ and priced like any other usage. Anthropic only caches a prefix above a minimum
 length (1,024 tokens on Sonnet, more on some models), so short prompts are sent
 with markers but not cached.
 
+To see whether the breakpoints pay off, the `/usage` report has a `cache`
+section with the hit rate (cache reads as a share of input tokens) and, when the
+handler is given `prices`, the dollars saved against the same calls with no
+cache: what the reads saved, less the premium paid on writes. Both come for the
+whole window and per tenant, feature and user. `summarizeCache` and
+`cacheSavingsOf` compute the same figures from any list of records.
+
 ## Budgets
 
 A **budget** caps spend for one attribution scope over a window — "$10/month for
@@ -457,9 +464,17 @@ promise that fetches its rows. A `GET` returns the spend-by-dimension
     "tenant":  [ { "key": "acme", "count": 1, "usage": { /* … */ }, "cost": 0.0012 }, /* … */ ],
     "feature": [ /* … */ ],
     "user":    [ /* … */ ]
+  },
+  "cache": {
+    "totals": { "hitRate": 0.46, "readTokens": 20500, "writeTokens": 14000, "savings": { "net": 0.04485, /* … */ } },
+    "byDimension": { "tenant": [ { "key": "acme", "hitRate": 0.56, /* … */ } ] }
   }
 }
 ```
+
+`cache` is the prompt-cache view (see [Prompt caching](#prompt-caching)).
+`savings` is `null` unless the handler is created with `prices`
+(`usageHandler({ source, prices: defaultPrices })`).
 
 Three optional query parameters shape the report:
 
@@ -498,7 +513,8 @@ export const GET = dashboardHandler({ source: () => sink.records });
 // Bun / Deno / Hono — same handler, any Web-standard runtime.
 ```
 
-The page shows headline totals (spend, calls, tokens) and one table per
+The page shows headline totals (spend, calls, tokens, cache hit rate, and cache
+savings when the handler has `prices`) and one table per
 dimension, each row carrying its calls, tokens, cost, and a bar showing its share
 of total spend. It is **server-rendered and self-contained** — inline styles, no
 client JavaScript, no external assets — so it works in any browser, renders
