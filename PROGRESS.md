@@ -198,7 +198,19 @@ Milestone checklist derived from [`spec.md`](spec.md). Status legend:
         1-hour cache TTL (its write rate is not in the price table), Bedrock
         and Gateway marker formats, and the hit-rate report below.
         15 new tests (215 total).
-  - [ ] Hit rate and input-token savings in the usage report and dashboard.
+  - [x] Hit rate and savings in the usage report and dashboard (2026-12-14).
+        `buildUsageReport` returns a `cache` section: hit rate
+        (`cachedInputTokens / inputTokens`, writes count as misses), read and
+        write token counts and, when given `prices`, dollar savings against the
+        same calls with no cache (read discount less write premium, each call
+        priced by its own model, unpriced calls counted). It covers the whole
+        window and every value of each requested dimension, in the rollup's
+        order. `usageHandler` and `dashboardHandler` take `prices`; the
+        dashboard shows cache hit rate and cache savings cards. The pure
+        helpers live in `src/caching/savings.ts` (`cacheHitRate`,
+        `cacheSavingsOf`, `summarizeCache`). Not done: per-row cache columns in
+        the dashboard tables, and `docs/dashboard.png` predates the new cards.
+        16 new tests (231 total).
   - [ ] A multi-turn agent loop example showing measured savings, attributed
         in `/usage` (definition of done item 5).
 

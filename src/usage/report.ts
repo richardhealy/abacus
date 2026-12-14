@@ -7,13 +7,19 @@
  *
  * @module
  */
-import { rollupByDimension, type RollupEntry } from '../attribution/rollup.js';
+import {
+  rollupByDimension,
+  UNATTRIBUTED_KEY,
+  type RollupEntry,
+} from '../attribution/rollup.js';
 import {
   ATTRIBUTION_DIMENSIONS,
   type AttributionDimension,
 } from '../attribution/types.js';
+import { summarizeCache, type CacheSummary } from '../caching/savings.js';
 import type { MeterRecord, TokenUsage } from '../middleware/types.js';
 import { zeroUsage } from '../middleware/usage.js';
+import type { PriceTable } from '../pricing/types.js';
 
 const NANO = 1e9;
 
@@ -50,6 +56,29 @@ export interface UsageReport {
    * cost descending. Only the dimensions asked for are present.
    */
   byDimension: Partial<Record<AttributionDimension, RollupEntry[]>>;
+  /**
+   * Prompt-cache hit rate and savings (M7), for the whole window and per
+   * dimension value. Savings are `null` unless the report was built with
+   * {@link UsageReportOptions.prices}.
+   */
+  cache: UsageCacheReport;
+}
+
+/** One dimension value's prompt-cache figures, keyed like a {@link RollupEntry}. */
+export interface CacheRollupEntry extends CacheSummary {
+  /** The dimension value, matching the `key` of the spend rollup entry. */
+  key: string;
+}
+
+/** The prompt-cache part of a {@link UsageReport}. */
+export interface UsageCacheReport {
+  /** Hit rate and savings across every call in the window. */
+  totals: CacheSummary;
+  /**
+   * Hit rate and savings per value of each requested dimension, in the same
+   * order as the matching {@link UsageReport.byDimension} list (cost descending).
+   */
+  byDimension: Partial<Record<AttributionDimension, CacheRollupEntry[]>>;
 }
 
 /** Options for {@link buildUsageReport}. */
@@ -65,6 +94,12 @@ export interface UsageReportOptions {
   until?: number;
   /** Group key for records missing a dimension; see {@link rollupByDimension}. */
   unattributedKey?: string;
+  /**
+   * Price table used to turn cache reads and writes into dollar savings. When
+   * omitted the cache section still reports hit rate and token counts, with
+   * `savings: null`. Pass the same table the metering middleware prices with.
+   */
+  prices?: PriceTable;
 }
 
 function totalsOf(records: readonly MeterRecord[]): UsageTotals {
@@ -112,10 +147,34 @@ export function buildUsageReport(
       ? undefined
       : { unattributedKey: options.unattributedKey };
 
+  const unattributedKey = options.unattributedKey ?? UNATTRIBUTED_KEY;
   const byDimension: Partial<Record<AttributionDimension, RollupEntry[]>> = {};
+  const cacheByDimension: Partial<Record<AttributionDimension, CacheRollupEntry[]>> = {};
   for (const dimension of dimensions) {
-    byDimension[dimension] = rollupByDimension(filtered, dimension, rollupOptions);
+    const entries = rollupByDimension(filtered, dimension, rollupOptions);
+    byDimension[dimension] = entries;
+
+    // Group the same way the rollup does, then follow its (cost) order.
+    const groups = new Map<string, MeterRecord[]>();
+    for (const record of filtered) {
+      const key = record.attribution?.[dimension] ?? unattributedKey;
+      const group = groups.get(key);
+      if (group === undefined) groups.set(key, [record]);
+      else group.push(record);
+    }
+    cacheByDimension[dimension] = entries.map((entry) => ({
+      key: entry.key,
+      ...summarizeCache(groups.get(entry.key) ?? [], options.prices),
+    }));
   }
 
-  return { window: { since, until }, totals: totalsOf(filtered), byDimension };
+  return {
+    window: { since, until },
+    totals: totalsOf(filtered),
+    byDimension,
+    cache: {
+      totals: summarizeCache(filtered, options.prices),
+      byDimension: cacheByDimension,
+    },
+  };
 }

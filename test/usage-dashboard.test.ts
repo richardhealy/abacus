@@ -3,6 +3,7 @@ import type { MeterRecord } from '../src/index.js';
 import {
   buildUsageReport,
   dashboardHandler,
+  defaultPrices,
   renderUsageDashboard,
 } from '../src/index.js';
 
@@ -238,5 +239,48 @@ describe('dashboardHandler', () => {
     const body = await (await handler(get('http://localhost/dashboard'))).text();
 
     expect(body).toContain('<title>Ops view</title>');
+  });
+
+  it('shows cache hit rate, and cache savings only when priced', async () => {
+    const cached = record({
+      modelId: 'anthropic/claude-sonnet-4',
+      usage: {
+        inputTokens: 12_000,
+        outputTokens: 100,
+        totalTokens: 12_100,
+        cachedInputTokens: 9_000,
+        cacheWriteInputTokens: 0,
+        reasoningTokens: 0,
+      },
+    });
+    const priced = await (
+      await dashboardHandler({ source: () => [cached], prices: defaultPrices })(
+        get('http://localhost/dashboard'),
+      )
+    ).text();
+    const plain = await (
+      await dashboardHandler({ source: () => [cached] })(get('http://localhost/dashboard'))
+    ).text();
+
+    expect(priced).toContain('<div class="card-value">75.0%</div><div class="card-label">Cache hit rate</div>');
+    expect(priced).toContain('<div class="card-value">$0.0243</div><div class="card-label">Cache savings</div>');
+    expect(plain).toContain('Cache hit rate');
+    expect(plain).not.toContain('Cache savings');
+  });
+
+  it('shows a net loss on the cache with a leading minus', () => {
+    const writeOnly = record({
+      modelId: 'anthropic/claude-sonnet-4',
+      usage: {
+        inputTokens: 10_000,
+        outputTokens: 100,
+        totalTokens: 10_100,
+        cachedInputTokens: 0,
+        cacheWriteInputTokens: 9_000,
+        reasoningTokens: 0,
+      },
+    });
+    const html = renderUsageDashboard(buildUsageReport([writeOnly], { prices: defaultPrices }));
+    expect(html).toContain('<div class="card-value">-$0.0067</div><div class="card-label">Cache savings</div>');
   });
 });

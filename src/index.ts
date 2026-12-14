@@ -68,6 +68,8 @@ export type {
   UsageReportOptions,
   UsageWindow,
   UsageTotals,
+  UsageCacheReport,
+  CacheRollupEntry,
 } from './usage/report.js';
 export { usageHandler } from './usage/endpoint.js';
 export type {
@@ -99,6 +101,9 @@ export type {
   CacheBreakpointReason,
   CacheablePrompt,
 } from './caching/breakpoints.js';
+// Hit rate and savings of those breakpoints, as the usage report shows them.
+export { cacheHitRate, cacheSavingsOf, summarizeCache } from './caching/savings.js';
+export type { CacheSavings, CacheSummary } from './caching/savings.js';
 
 // Pricing (M2): auditable price table + deterministic cost math.
 export { costOf, priceFor, computeCost } from './pricing/cost.js';

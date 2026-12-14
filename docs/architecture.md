@@ -333,7 +333,8 @@ Key properties of this flow:
 
 - **`report.ts`** — `buildUsageReport(records, options)`: pure. Windows records to
   `[since, until)`, rolls up by each requested dimension (reusing
-  `rollupByDimension`), returns `{ window, totals, byDimension }`.
+  `rollupByDimension`), returns `{ window, totals, byDimension, cache }`, where
+  `cache` holds prompt-cache hit rate and savings from `caching/savings.ts`.
 - **`query.ts`** — `usageReportOptionsFromQuery`: the shared `dimension`/`since`/
   `until` parsing, so the JSON and HTML surfaces can never drift.
 - **`endpoint.ts`** — `usageHandler({ source })`: a framework-agnostic Web Fetch

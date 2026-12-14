@@ -157,8 +157,10 @@ GET /dashboard?dimension=tenant&since=1719446400000
 
 ### `GET /usage` — spend report (JSON)
 
-Served by `usageHandler({ source, dimensions?, unattributedKey? })`. Returns the
-spend-by-dimension [`UsageReport`](#usagereport) as JSON.
+Served by `usageHandler({ source, dimensions?, unattributedKey?, prices? })`.
+Returns the spend-by-dimension [`UsageReport`](#usagereport) as JSON. Pass
+`prices` (the table metering prices with, such as `defaultPrices`) to get dollar
+savings in the `cache` section; without it the section has hit rates only.
 
 `200 OK`, `content-type: application/json; charset=utf-8`:
 
@@ -208,6 +210,22 @@ spend-by-dimension [`UsageReport`](#usagereport) as JSON.
     ],
     "feature": [ /* … same RollupEntry shape … */ ],
     "user": [ /* … */ ]
+  },
+  "cache": {
+    "totals": {
+      "hitRate": 0,
+      "readTokens": 0,
+      "writeTokens": 0,
+      "savings": { "readSavings": 0, "writePremium": 0, "net": 0, "unpricedCount": 0 }
+    },
+    "byDimension": {
+      "tenant": [
+        { "key": "acme", "hitRate": 0, "readTokens": 0, "writeTokens": 0, "savings": { /* … */ } },
+        { "key": "globex", "hitRate": 0, "readTokens": 0, "writeTokens": 0, "savings": { /* … */ } }
+      ],
+      "feature": [ /* … */ ],
+      "user": [ /* … */ ]
+    }
   }
 }
 ```
@@ -222,6 +240,16 @@ Notes on the shape:
   is accounted for.
 - `cost` is in **US dollars**, rounded to nano-dollar precision. Calls metered
   without a price table contribute `0`.
+- `cache` measures prompt caching (M7). `hitRate` is
+  `cachedInputTokens / inputTokens` (cache writes count as misses; `0` with no
+  input). `savings` compares the calls with the same calls billed with no cache:
+  `readSavings` is read tokens times (input rate minus cache-read rate),
+  `writePremium` is write tokens times (cache-write rate minus input rate), and
+  `net` is the difference, negative when writes cost more than reads saved. Each
+  call is priced by its own model; calls whose model is not in the table are
+  counted in `unpricedCount` and add nothing. `savings` is `null` when the
+  handler has no `prices`. `cache.byDimension` lists the same keys, in the same
+  order, as `byDimension`.
 
 The pure core, `buildUsageReport(records, options)`, is exported so you can build
 the exact same report without HTTP (a cron job, an email, a test).
@@ -230,9 +258,9 @@ the exact same report without HTTP (a cron job, an email, a test).
 
 ### `GET /dashboard` — spend dashboard (HTML)
 
-Served by `dashboardHandler({ source, dimensions?, unattributedKey?, title? })`.
+Served by `dashboardHandler({ source, dimensions?, unattributedKey?, prices?, title? })`.
 Renders the **same** report as a self-contained HTML page — headline totals
-(spend, calls, tokens) above one table per dimension, each row showing its calls,
+(spend, calls, tokens, cache hit rate, and cache savings when `prices` is set) above one table per dimension, each row showing its calls,
 tokens, cost, and a bar for its share of total spend.
 
 `200 OK`, `content-type: text/html; charset=utf-8`. The page is server-rendered
@@ -277,6 +305,19 @@ interface UsageReport {
   window: UsageWindow;                                   // the window covered (echoes the request bounds)
   totals: UsageTotals;                                   // grand totals across the window
   byDimension: Partial<Record<AttributionDimension, RollupEntry[]>>;
+  cache: UsageCacheReport;                               // prompt-cache hit rate and savings (M7)
+}
+
+interface UsageCacheReport {
+  totals: CacheSummary;                                  // across the window
+  byDimension: Partial<Record<AttributionDimension, CacheRollupEntry[]>>; // CacheSummary plus key
+}
+
+interface CacheSummary {
+  hitRate: number;      // cachedInputTokens / inputTokens, 0 to 1
+  readTokens: number;   // input tokens read from the cache
+  writeTokens: number;  // input tokens written to the cache
+  savings: { readSavings: number; writePremium: number; net: number; unpricedCount: number } | null;
 }
 
 interface UsageWindow {

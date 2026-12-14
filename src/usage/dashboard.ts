@@ -14,6 +14,7 @@ import {
   type AttributionDimension,
 } from '../attribution/types.js';
 import type { MeterRecord } from '../middleware/types.js';
+import type { PriceTable } from '../pricing/types.js';
 import { buildUsageReport, type UsageReport, type UsageWindow } from './report.js';
 import { isUsageQueryError, usageReportOptionsFromQuery } from './query.js';
 import type { UsageRecordSource } from './endpoint.js';
@@ -169,7 +170,8 @@ const STYLES = `
  * same markup), with no external assets, scripts, or dependencies: inline styles
  * only, so it drops into any response or static file.
  *
- * The page shows headline totals (spend, calls, tokens) and one table per
+ * The page shows headline totals (spend, calls, tokens, prompt-cache hit rate,
+ * and cache savings when the report was priced) and one table per
  * dimension in the report, each row carrying its calls, tokens, cost, and a bar
  * showing its share of total spend (rows arrive already sorted by cost from
  * {@link rollupByDimension}). Every dynamic value is HTML-escaped, so an
@@ -191,7 +193,14 @@ export function renderUsageDashboard(
     statCard('Total tokens', formatInt(totals.usage.totalTokens)),
     statCard('Input tokens', formatInt(totals.usage.inputTokens)),
     statCard('Output tokens', formatInt(totals.usage.outputTokens)),
-  ].join('\n      ');
+    statCard('Cache hit rate', formatPercent(report.cache.totals.hitRate)),
+  ];
+  const savings = report.cache.totals.savings;
+  if (savings !== null) {
+    const net = savings.net < 0 ? `-${formatUsd(-savings.net)}` : formatUsd(savings.net);
+    cards.push(statCard('Cache savings', net));
+  }
+  const cardsHtml = cards.join('\n      ');
 
   // Render dimensions in canonical order, restricted to those the report carries.
   const sections = ATTRIBUTION_DIMENSIONS.filter(
@@ -217,7 +226,7 @@ export function renderUsageDashboard(
       <div class="window">Window: ${escapeHtml(formatWindow(report.window))}</div>
     </header>
     <div class="cards">
-      ${cards}
+      ${cardsHtml}
     </div>
     ${sections}
     <footer>Served by <code>abacus</code> · spend governance for LLM calls</footer>
@@ -257,6 +266,11 @@ export interface DashboardHandlerOptions {
   dimensions?: readonly AttributionDimension[];
   /** Group key for records missing a dimension; see {@link rollupByDimension}. */
   unattributedKey?: string;
+  /**
+   * Price table for the report's prompt-cache savings (pass the one metering
+   * prices with). Without it the cache section reports hit rate only.
+   */
+  prices?: PriceTable;
   /** Page title; see {@link DashboardRenderOptions.title}. */
   title?: string;
 }
@@ -301,6 +315,7 @@ export function dashboardHandler(
     const reportOptions = usageReportOptionsFromQuery(params, {
       dimensions: options.dimensions,
       unattributedKey: options.unattributedKey,
+      prices: options.prices,
     });
     if (isUsageQueryError(reportOptions)) {
       return html(renderError('Bad request', reportOptions.error), 400);
