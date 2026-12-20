@@ -9,6 +9,7 @@
  */
 import type { AttributionDimension } from '../attribution/types.js';
 import type { MeterRecord } from '../middleware/types.js';
+import type { PriceTable } from '../pricing/types.js';
 import { buildUsageReport } from './report.js';
 import { isUsageQueryError, usageReportOptionsFromQuery } from './query.js';
 
@@ -36,6 +37,11 @@ export interface UsageHandlerOptions {
   dimensions?: readonly AttributionDimension[];
   /** Group key for records missing a dimension; see {@link rollupByDimension}. */
   unattributedKey?: string;
+  /**
+   * Price table for the report's prompt-cache savings (pass the one metering
+   * prices with). Without it the cache section reports hit rate only.
+   */
+  prices?: PriceTable;
 }
 
 function json(body: unknown, status = 200, headers?: Record<string, string>): Response {
@@ -82,6 +88,7 @@ export function usageHandler(
     const reportOptions = usageReportOptionsFromQuery(params, {
       dimensions: options.dimensions,
       unattributedKey: options.unattributedKey,
+      prices: options.prices,
     });
     if (isUsageQueryError(reportOptions)) {
       return json({ error: reportOptions.error }, 400);

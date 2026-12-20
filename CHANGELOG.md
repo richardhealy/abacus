@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (2026-12-14)
+- Prompt-cache hit rate and savings in the usage report and dashboard (third
+  part of spec milestone M7).
+  - `UsageReport.cache` has `totals` and `byDimension`, each a `CacheSummary`:
+    `hitRate` (cache reads over input tokens), `readTokens`, `writeTokens` and
+    `savings`. `savings` gives `readSavings` (reads times the input rate minus
+    the read rate), `writePremium` (writes times the write rate minus the input
+    rate), `net` and `unpricedCount`, and is `null` unless the report is built
+    with `prices`. The existing `totals` and `byDimension` are unchanged.
+  - `UsageReportOptions.prices`, plus a `prices` option on `usageHandler` and
+    `dashboardHandler`.
+  - The dashboard shows "Cache hit rate" and, when priced, "Cache savings".
+  - `cacheHitRate`, `cacheSavingsOf` and `summarizeCache` are exported from the
+    new `src/caching/savings.ts`.
+  - 16 new tests; 231 in total.
+
 ### Added (2026-12-10)
 - `promptCacheMiddleware` plans and places Anthropic `cache_control`
   breakpoints on the stable prefix of an agent loop (second part of spec

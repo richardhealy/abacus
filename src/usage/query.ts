@@ -11,6 +11,7 @@ import {
   ATTRIBUTION_DIMENSIONS,
   type AttributionDimension,
 } from '../attribution/types.js';
+import type { PriceTable } from '../pricing/types.js';
 import type { UsageReportOptions } from './report.js';
 
 /**
@@ -32,6 +33,8 @@ export interface UsageQueryDefaults {
   dimensions?: readonly AttributionDimension[] | undefined;
   /** Group key for records missing a dimension; see {@link rollupByDimension}. */
   unattributedKey?: string | undefined;
+  /** Price table for the report's cache savings; see {@link UsageReportOptions.prices}. */
+  prices?: PriceTable | undefined;
 }
 
 function isDimension(value: string): value is AttributionDimension {
@@ -110,5 +113,6 @@ export function usageReportOptionsFromQuery(
   if (defaults.unattributedKey !== undefined) {
     options.unattributedKey = defaults.unattributedKey;
   }
+  if (defaults.prices !== undefined) options.prices = defaults.prices;
   return options;
 }
