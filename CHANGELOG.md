@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (2026-12-20)
+- An agent loop example for prompt caching (last part of spec milestone M7,
+  definition of done item 5). `npm run example:agent-loop` runs a scripted
+  support agent through three refund tickets as real AI SDK tool loops, once
+  without and once with `promptCacheMiddleware`, meters both under different
+  `feature` values and prints the `/usage` report by feature: same calls and
+  input tokens, about 69% lower cost with breakpoints, 87.6% hit rate.
+  - `examples/agent-loop/simulated-anthropic.ts` stands in for Anthropic's
+    prompt cache so the example runs offline: prefix matching at breakpoints,
+    a 20-block lookback, the 1,024-token minimum and 5-minute expiry, with
+    token counts estimated at four characters per token.
+  - 11 new tests; 242 in total. One checks that the report's net saving equals
+    the difference in billed spend between the two features.
+
 ### Added (2026-12-14)
 - Prompt-cache hit rate and savings in the usage report and dashboard (third
   part of spec milestone M7).

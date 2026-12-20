@@ -39,6 +39,7 @@ the headline ideas, then come back for depth.
 ```bash
 npm install
 npm run example   # wires every surface against a mock model — no API keys
+npm run example:agent-loop   # prompt-cache savings in a multi-turn agent loop, offline
 npm run check     # lint + typecheck + test + build
 ```
 
