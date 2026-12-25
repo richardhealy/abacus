@@ -211,6 +211,37 @@ cache: what the reads saved, less the premium paid on writes. Both come for the
 whole window and per tenant, feature and user. `summarizeCache` and
 `cacheSavingsOf` compute the same figures from any list of records.
 
+### Agent loop example
+
+[`examples/agent-loop.ts`](examples/agent-loop.ts) runs a small support agent
+through three refund tickets twice, once as written and once with
+`promptCacheMiddleware`, and meters both runs into one sink under different
+`feature` values. Each ticket is a real AI SDK tool loop (`generateText` with
+three tools, four steps). The model is scripted and Anthropic's prompt cache is
+simulated in
+[`examples/agent-loop/simulated-anthropic.ts`](examples/agent-loop/simulated-anthropic.ts)
+(prefix matching at breakpoints, a 20-block lookback, the 1,024-token minimum,
+5-minute expiry, and four characters per token as the token estimate), so it
+runs offline and the numbers are illustrative rather than Anthropic's own.
+Breakpoint placement, metering, pricing and `/usage` are the real code.
+
+```bash
+npm run example:agent-loop
+```
+
+The end of its output, from `GET /usage?dimension=feature`:
+
+```
+feature                 calls   input tokens   cost (USD)   hit rate   net saving (USD)
+support-agent              12          19131     0.062793      0.0%           0.000000
+support-agent-cached       12          19131     0.019309     87.6%           0.043484
+
+Same 12 calls, same input tokens: $0.062793 without breakpoints, $0.019309 with them (69.2% less).
+```
+
+The reported net saving is exactly the difference in billed spend between the
+two features, which the example's tests check.
+
 ## Budgets
 
 A **budget** caps spend for one attribution scope over a window — "$10/month for
@@ -538,6 +569,8 @@ writeFileSync('dashboard.html', html); // open in a browser, or screenshot it
 
 ```bash
 npm run check      # lint + typecheck + test + build
+npm run example    # the governance path against a mock model
+npm run example:agent-loop  # prompt caching in a multi-turn agent loop
 npm test           # unit tests (vitest)
 npm run typecheck  # tsc --noEmit
 npm run lint       # eslint

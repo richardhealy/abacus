@@ -167,7 +167,7 @@ Milestone checklist derived from [`spec.md`](spec.md). Status legend:
         and a `prepublishOnly` gate that runs the full `check` (lint + typecheck +
         test + build) so a broken build can never publish.
 
-- **◐ M7: Prompt caching.** `cache_control` breakpoints for agent loops, hit
+- **☑ M7: Prompt caching.** `cache_control` breakpoints for agent loops, hit
   rate and savings metered (added to the spec after the v1.0.0 release).
   - [x] Cache-write pricing (2026-11-09). `TokenUsage.cacheWriteInputTokens`
         is read from the AI SDK's `inputTokens.cacheWrite` (and counted in the
@@ -211,8 +211,22 @@ Milestone checklist derived from [`spec.md`](spec.md). Status legend:
         `cacheSavingsOf`, `summarizeCache`). Not done: per-row cache columns in
         the dashboard tables, and `docs/dashboard.png` predates the new cards.
         16 new tests (231 total).
-  - [ ] A multi-turn agent loop example showing measured savings, attributed
-        in `/usage` (definition of done item 5).
+  - [x] A multi-turn agent loop example showing measured savings, attributed
+        in `/usage` (definition of done item 5) (2026-12-20).
+        `npm run example:agent-loop` runs a support agent (a real AI SDK
+        `generateText` tool loop, three tools, four steps per ticket) through
+        three tickets with and without `promptCacheMiddleware`, metered into
+        one sink as features `support-agent` and `support-agent-cached`, then
+        prints `GET /usage?dimension=feature`: same 12 calls and 19,131 input
+        tokens, $0.062793 against $0.019309, hit rate 87.6%, net saving
+        $0.043484. The model is scripted and Anthropic's cache is simulated in
+        `examples/agent-loop/simulated-anthropic.ts` (prefix match at
+        breakpoints, 20-block lookback, 1,024-token minimum, 5-minute expiry,
+        token counts estimated at four characters per token), so the figures
+        show the mechanism rather than Anthropic's real numbers. Not done: a
+        run against the real Anthropic API (no key on the machine that wrote
+        it). 11 new tests (242 total), including one that the reported net
+        saving equals the difference in billed spend.
 
 ## Documentation
 
