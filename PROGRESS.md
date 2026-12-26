@@ -343,6 +343,26 @@ without reading every line of source. One deliverable per run, in priority order
       `soft` is above `hard`. `soft === hard`, `hard: 0` (block all spend) and
       `hard: Infinity` (degrade, never refuse) are still accepted. 5 new tests
       (193 total).
+- [x] **A git install had no build output** (2026-12-26). `dist/` is
+      gitignored and there was no `prepare` script, so `npm install
+      github:richardhealy/abacus`, the route the integration guide gives while
+      abacus is not on a registry, installed a package with no `dist/index.js`
+      and `import 'abacus'` failed. `prepare` now runs the build. The guide no
+      longer suggests `npm install abacus` (an unrelated registry package has
+      that name), and the README's Install section covers installing into an
+      app. `test/packaging.test.ts` packs a copy of the tracked files and checks
+      the entry points are in it. 3 new tests (245 total).
+- Open: a streamed call the consumer cancels before the stream drains is
+  neither metered nor charged. Both middlewares record in the tap's `flush`,
+  which does not run on cancel, so a client that disconnects mid-answer spends
+  tokens the ledger never sees (checked 2026-12-26 with a scratch script: a
+  full stream charged $0.0225, a cancelled one nothing). There is no usage to
+  read without the `finish` part, so the fix needs a choice: record a
+  zero-usage marker, or estimate.
+- Open: the bundled price table matches model ids exactly (after a provider
+  prefix), so ids such as `claude-opus-4-5`, `claude-sonnet-4-5` or a dated id
+  are unpriced: metering records no cost and enforcement charges nothing,
+  with one warning per model. Pass your own `PriceTable` for them.
 - Open: a cache hit is not metered (no tokens are spent, but it also leaves no
   record that the policy served cache). Not covered by the spec; noted for a
   later pass.

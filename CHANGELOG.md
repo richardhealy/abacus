@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed (2026-12-26)
+- Installing from git gave a package with no build output. `dist/` is
+  gitignored and nothing built it on install, so `npm install
+  github:richardhealy/abacus` (the install route the integration guide gives)
+  produced a package whose `import 'abacus'` failed with ERR_MODULE_NOT_FOUND.
+  A `prepare` script now runs the build, which npm runs for git installs and
+  before `npm pack`. It also runs on a local `npm install` or `npm ci`.
+  - `test/packaging.test.ts` copies the tracked files into a temporary
+    directory, packs it and checks `dist/index.js` and `dist/index.d.ts` are in
+    the package and nothing outside `dist/` and the four top-level files is.
+    3 new tests; 245 in total.
+  - The integration guide no longer suggests `npm install abacus`, which would
+    install an unrelated registry package of that name. The README's Install
+    section now covers installing into an app.
+
 ### Added (2026-12-20)
 - An agent loop example for prompt caching (last part of spec milestone M7,
   definition of done item 5). `npm run example:agent-loop` runs a scripted

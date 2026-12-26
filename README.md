@@ -26,9 +26,15 @@ by goal.
 
 ## Install
 
+abacus is not on the npm registry yet (and the name `abacus` there belongs to an
+unrelated package), so add it to an app from git:
+
 ```bash
-npm install
+npm install github:richardhealy/abacus
 ```
+
+npm runs the repository's `prepare` script, which builds `dist/`. To work on
+abacus itself, clone the repository and run `npm install`.
 
 Requires Node ≥ 20. The runtime depends only on `ai` (v6) and `@ai-sdk/provider`.
 

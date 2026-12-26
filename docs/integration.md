@@ -45,16 +45,17 @@ day one, enforcement and the endpoints layer on later.
 
 ### Install
 
-abacus is an ESM TypeScript package. Until it is published to a registry, install
-it from the repository (or vendor it into your monorepo):
+abacus is an ESM TypeScript package. It is not published to a registry yet, so
+install it from the repository (or vendor it into your monorepo):
 
 ```bash
-# from a published registry (once available)
-npm install abacus
-
-# or from git
 npm install github:richardhealy/abacus
 ```
+
+`dist/` is not committed. npm installs the repository's dev dependencies and runs
+its `prepare` script, which builds `dist/` with `tsc`, so a git install takes a
+few seconds longer than a registry one. Do not run `npm install abacus`: that
+name on the npm registry belongs to an unrelated package.
 
 `ai` and `@ai-sdk/provider` are peer-level runtime dependencies — install them in
 your app if they are not already present:
