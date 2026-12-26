@@ -42,6 +42,7 @@
     "example": "tsx examples/wrap-call.ts",
     "example:agent-loop": "tsx examples/agent-loop.ts",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "prepare": "npm run build",
     "prepublishOnly": "npm run check"
   },
   "keywords": [
