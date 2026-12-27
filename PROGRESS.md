@@ -359,10 +359,21 @@ without reading every line of source. One deliverable per run, in priority order
   full stream charged $0.0225, a cancelled one nothing). There is no usage to
   read without the `finish` part, so the fix needs a choice: record a
   zero-usage marker, or estimate.
-- Open: the bundled price table matches model ids exactly (after a provider
-  prefix), so ids such as `claude-opus-4-5`, `claude-sonnet-4-5` or a dated id
-  are unpriced: metering records no cost and enforcement charges nothing,
-  with one warning per model. Pass your own `PriceTable` for them.
+- [x] **Dated model ids were unpriced** (2026-12-27). The Anthropic API
+      reports dated snapshot ids such as `claude-sonnet-4-20250514` (and OpenAI
+      ids such as `gpt-4o-2024-08-06`), but `priceFor` matched only the exact id
+      or the bare id after the last `/`, and `defaultPrices` is keyed by the
+      undated id. So those calls were metered with no cost and charged nothing
+      to any budget, with one warning per model. `priceFor` now also tries the
+      id without a trailing `-YYYYMMDD` or `-YYYY-MM-DD`; an exact or dated key
+      still wins. Metering, enforcement and the cache-savings report all go
+      through `priceFor`. 8 new tests (253 total), 6 of which fail on the old
+      lookup.
+- Open: newer model versions such as `claude-opus-4-5`, `claude-sonnet-4-5`,
+  `claude-haiku-4-5` or `claude-opus-4-1` have no entry in `defaultPrices` and
+  are not mapped onto the older id (their rates differ), so they are metered
+  with no cost and charge nothing, with one warning per model. Pass your own
+  `PriceTable` for them, or add verified rates to `defaultPrices`.
 - Open: a cache hit is not metered (no tokens are spent, but it also leaves no
   record that the policy served cache). Not covered by the spec; noted for a
   later pass.

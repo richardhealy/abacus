@@ -47,6 +47,65 @@ describe('priceFor', () => {
     expect(priceFor('vendor/no-such-model', defaultPrices)).toBeUndefined();
   });
 
+  it('drops an Anthropic snapshot date to find the undated id', () => {
+    expect(priceFor('claude-sonnet-4-20250514', defaultPrices)).toEqual(
+      defaultPrices['claude-sonnet-4'],
+    );
+    expect(priceFor('claude-3-5-haiku-20241022', defaultPrices)).toEqual(
+      defaultPrices['claude-3-5-haiku'],
+    );
+  });
+
+  it('drops an OpenAI snapshot date to find the undated id', () => {
+    expect(priceFor('gpt-4o-2024-08-06', defaultPrices)).toEqual(
+      defaultPrices['gpt-4o'],
+    );
+    // The date goes, the rest of the id stays: mini is not priced as gpt-4o.
+    expect(priceFor('gpt-4o-mini-2024-07-18', defaultPrices)).toEqual(
+      defaultPrices['gpt-4o-mini'],
+    );
+  });
+
+  it('drops the snapshot date of a provider-qualified id', () => {
+    expect(priceFor('anthropic/claude-opus-4-20250514', defaultPrices)).toEqual(
+      defaultPrices['claude-opus-4'],
+    );
+    expect(priceFor('gateway/openai/gpt-4o-2024-11-20', defaultPrices)).toEqual(
+      defaultPrices['gpt-4o'],
+    );
+  });
+
+  it('prefers a dated key in the table over the undated one', () => {
+    const table = {
+      'claude-sonnet-4-20250514': { input: 1, output: 2 },
+      'claude-sonnet-4': { input: 99, output: 99 },
+    };
+    expect(priceFor('claude-sonnet-4-20250514', table)).toEqual({
+      input: 1,
+      output: 2,
+    });
+    expect(priceFor('anthropic/claude-sonnet-4-20250514', table)).toEqual({
+      input: 1,
+      output: 2,
+    });
+  });
+
+  it('does not map a newer model version onto an older one', () => {
+    // claude-opus-4-5 and claude-opus-4-1 are other models with other rates.
+    expect(priceFor('claude-opus-4-5', defaultPrices)).toBeUndefined();
+    expect(priceFor('claude-opus-4-1-20250805', defaultPrices)).toBeUndefined();
+    expect(priceFor('claude-haiku-4-5-20251001', defaultPrices)).toBeUndefined();
+  });
+
+  it('only treats an eight-digit or YYYY-MM-DD suffix as a date', () => {
+    const table = { 'model-x': { input: 1, output: 1 } };
+    expect(priceFor('model-x-1234567', table)).toBeUndefined();
+    expect(priceFor('model-x-123456789', table)).toBeUndefined();
+    expect(priceFor('model-x-2024-08', table)).toBeUndefined();
+    expect(priceFor('model-x-20250514-beta', table)).toBeUndefined();
+    expect(priceFor('model-x-20250514', table)).toEqual({ input: 1, output: 1 });
+  });
+
   it('prefers an exact key over the bare-id fallback', () => {
     const table = {
       'anthropic/claude-opus-4': { input: 1, output: 2 },

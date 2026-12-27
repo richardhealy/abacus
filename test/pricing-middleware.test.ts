@@ -7,7 +7,7 @@ import { generateText, wrapLanguageModel } from 'ai';
 import { MockLanguageModelV3 } from 'ai/test';
 import { describe, expect, it, vi } from 'vitest';
 import type { PriceTable } from '../src/index.js';
-import { InMemoryMeterSink, meteringMiddleware } from '../src/index.js';
+import { InMemoryMeterSink, defaultPrices, meteringMiddleware } from '../src/index.js';
 
 const sampleUsage: LanguageModelV3Usage = {
   inputTokens: { total: 42, noCache: 42, cacheRead: 0, cacheWrite: 0 },
@@ -103,6 +103,23 @@ describe('meteringMiddleware pricing', () => {
     expect(sink.records[1]?.cost).toBeUndefined();
     expect(onUnpricedModel).toHaveBeenCalledOnce();
     expect(onUnpricedModel).toHaveBeenCalledWith('mock/opus');
+  });
+
+  it('prices the dated snapshot id a provider reports against defaultPrices', async () => {
+    // The Anthropic API reports dated ids such as claude-sonnet-4-20250514;
+    // defaultPrices is keyed by claude-sonnet-4.
+    const onUnpricedModel = vi.fn();
+    const sink = new InMemoryMeterSink();
+    const model = wrapLanguageModel({
+      model: mockModel('claude-sonnet-4-20250514'),
+      middleware: meteringMiddleware({ sink, prices: defaultPrices, onUnpricedModel }),
+    });
+
+    await generateText({ model, prompt: 'hi' });
+
+    // 42 input @ $3/M = 0.000126, 8 output @ $15/M = 0.00012 → 0.000246.
+    expect(sink.records[0]?.cost).toBe(0.000246);
+    expect(onUnpricedModel).not.toHaveBeenCalled();
   });
 
   it('sums cost across records via the sink rollup', async () => {

@@ -179,6 +179,13 @@ cost nothing extra. Reasoning tokens are part of output and are not charged twic
 model with no entry in the table is metered **without** a cost (and surfaced via
 an `onUnpricedModel` hook) rather than silently billed at `0`.
 
+Lookups match the exact model id first, then the id without a trailing snapshot
+date (`claude-sonnet-4-20250514` prices as `claude-sonnet-4`, `gpt-4o-2024-08-06`
+as `gpt-4o`), then the same two on the part after the last `/`, so
+`anthropic/claude-opus-4` prices as `claude-opus-4`. Only the date is dropped: a
+newer version such as `claude-opus-4-5` is a different model and needs its own
+entry.
+
 ## Prompt caching
 
 An agent loop re-sends its tool schemas, system prompt and every earlier turn on

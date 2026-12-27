@@ -95,6 +95,20 @@ function ledgerWith(budget: Budget): { ledger: BudgetLedger; store: InMemoryBudg
 const acme = { tenant: 'acme' } as const;
 
 describe('enforcementMiddleware — buffered path', () => {
+  it('charges a dated snapshot id at its undated defaultPrices rate', async () => {
+    const { ledger } = ledgerWith({ dimension: 'tenant', key: 'acme', window: 'monthly', hard: 1 });
+    const { model } = bufferedModel('anthropic/claude-opus-4-20250514', 'opus');
+    const wrapped = wrapLanguageModel({
+      model,
+      middleware: enforcementMiddleware({ ledger, policy: {}, prices: defaultPrices, now: () => AT }),
+    });
+
+    await generateText({ model: wrapped, prompt: 'hi', providerOptions: { abacus: acme } });
+
+    const [state] = await ledger.check(acme, AT);
+    expect(state?.spent).toBeCloseTo(OPUS_COST, 9);
+  });
+
   it('allows a call under budget and charges the executed cost', async () => {
     const { ledger } = ledgerWith({ dimension: 'tenant', key: 'acme', window: 'monthly', hard: 1 });
     const { model, doGenerate } = bufferedModel(OPUS, 'opus');
