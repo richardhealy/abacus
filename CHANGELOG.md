@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed (2026-12-27)
+- Dated model ids were unpriced. The Anthropic API reports snapshot ids such as
+  `claude-sonnet-4-20250514`, and OpenAI ids such as `gpt-4o-2024-08-06`, while
+  `defaultPrices` is keyed by the undated id. `priceFor` only tried the exact id
+  and the bare id after the last `/`, so these calls were metered with no cost,
+  charged nothing to any budget and left out of cache savings. `priceFor` now
+  also tries the id with a trailing `-YYYYMMDD` or `-YYYY-MM-DD` removed, on the
+  full id and on the bare id. An exact key, dated or not, still wins, and a newer
+  version such as `claude-opus-4-5` is not priced as `claude-opus-4`.
+  - 8 new tests in `test/cost.test.ts`, `test/pricing-middleware.test.ts` and
+    `test/enforcement.test.ts`; 253 in total.
+
 ### Fixed (2026-12-26)
 - Installing from git gave a package with no build output. `dist/` is
   gitignored and nothing built it on install, so `npm install

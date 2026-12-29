@@ -1,6 +1,6 @@
 /**
  * Deterministic cost math (M2). {@link priceFor} looks a model up in a {@link
- * PriceTable} (exact id, then bare-id fallback), {@link costOf} turns usage and a
+ * PriceTable} (exact id, then undated and bare-id fallbacks), {@link costOf} turns usage and a
  * price into a per-category {@link CostBreakdown}, and {@link computeCost}
  * combines the two. Every amount is rounded to nano-dollars so summing thousands
  * of small costs never drifts — the property that makes spend auditable.
@@ -27,24 +27,43 @@ function usd(tokens: number, ratePerMillion: number): number {
 }
 
 /**
+ * A trailing release-date suffix on a model id: Anthropic's `-20250514` or
+ * OpenAI's `-2024-08-06`. Providers report these dated snapshot ids (the
+ * Anthropic API returns them even when the request used an alias), while the
+ * price table is keyed by the undated id, which has the same rate.
+ */
+const SNAPSHOT_DATE = /-(?:\d{8}|\d{4}-\d{2}-\d{2})$/;
+
+/**
  * Look up the price for `modelId` in `table`.
  *
- * Tries an exact key match first, then falls back to the bare model id (the
- * segment after the last `/`), so a gateway-qualified id like
+ * Tries an exact key match first, then the id without a trailing snapshot date
+ * (`claude-sonnet-4-20250514` resolves against `claude-sonnet-4`,
+ * `gpt-4o-2024-08-06` against `gpt-4o`), then the same two lookups on the bare
+ * model id (the segment after the last `/`), so a gateway-qualified id like
  * `"anthropic/claude-opus-4"` resolves against a table keyed by
- * `"claude-opus-4"`. Returns `undefined` when the model is not priced — callers
- * decide whether an unpriced model is an error.
+ * `"claude-opus-4"`. Only the date is dropped: `claude-opus-4-5` is a different
+ * model from `claude-opus-4` and stays unpriced unless the table has it.
+ * Returns `undefined` when the model is not priced; callers decide whether an
+ * unpriced model is an error.
  */
 export function priceFor(
   modelId: string,
   table: PriceTable,
 ): ModelPrice | undefined {
-  const exact = table[modelId];
-  if (exact !== undefined) return exact;
-
   const slash = modelId.lastIndexOf('/');
-  if (slash === -1) return undefined;
-  return table[modelId.slice(slash + 1)];
+  const candidates =
+    slash === -1 ? [modelId] : [modelId, modelId.slice(slash + 1)];
+  for (const id of candidates) {
+    const exact = table[id];
+    if (exact !== undefined) return exact;
+    const undated = id.replace(SNAPSHOT_DATE, '');
+    if (undated !== id) {
+      const price = table[undated];
+      if (price !== undefined) return price;
+    }
+  }
+  return undefined;
 }
 
 /**

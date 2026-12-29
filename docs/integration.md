@@ -120,9 +120,13 @@ surfaced through `onUnpricedModel` rather than silently billed at `0`.
 
 > **Model-id matching.** The price table is keyed by **bare** model id
 > (`claude-opus-4`), while the wrapped model may report a namespaced id
-> (`anthropic/claude-opus-4`). `priceFor` matches the exact id first, then falls
-> back to the bare id after the last `/`, so gateway-style ids price correctly
-> against `defaultPrices`.
+> (`anthropic/claude-opus-4`) or a dated snapshot id (`claude-opus-4-20250514`,
+> which is what the Anthropic API reports). `priceFor` matches the exact id
+> first, then the id without a trailing snapshot date (`-20250514` or
+> `-2024-08-06`), then the same two on the bare id after the last `/`, so
+> gateway-style and dated ids price correctly against `defaultPrices`. A newer
+> model version (`claude-opus-4-5`) is not mapped onto an older one; add it to
+> your table.
 
 ---
 
