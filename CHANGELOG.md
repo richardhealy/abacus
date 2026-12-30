@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Docs (2026-12-30)
+- The README now has a Status section (every spec milestone done, 253 tests,
+  everything exercised offline against mock models, not yet run against a real
+  provider) and a Known limits section, each item checked against the code: the
+  eight-model price table (`claude-sonnet-4-5`, `claude-opus-4-5` and `gpt-4.1`
+  are unpriced), hard limits that stop the next call rather than calls already
+  in flight (five concurrent $1.50 calls against a $2 limit all complete and
+  spend ends at $7.50), double charging when two budgets share a scope,
+  cancelled streams and cache hits going unrecorded, fail-open enforcement, the in-memory-only record store,
+  no auth on `/usage` or the dashboard, Anthropic-only 5-minute prompt caching,
+  the dashboard's missing cache columns and stale screenshot, no npm release,
+  and the stretch goals not built.
+
 ### Fixed (2026-12-27)
 - Dated model ids were unpriced. The Anthropic API reports snapshot ids such as
   `claude-sonnet-4-20250514`, and OpenAI ids such as `gpt-4o-2024-08-06`, while
