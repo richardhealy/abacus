@@ -322,6 +322,20 @@ without reading every line of source. One deliverable per run, in priority order
       one-off capture script was run from the repo root and removed (only the image
       is committed — no scratch/tooling artifact), matching the dashboard-screenshot
       precedent. Image only — no behaviour change; the full `check` stays green.
+- [x] **g. README status and known limits** (2026-12-30). The README gained a
+      Status section (every spec milestone done, 253 tests, all offline against
+      mock models, never run against a real provider, no PDF dossier yet) and a
+      Known limits section, each item checked against the code this run: the
+      eight-model price table (`priceFor` returns nothing for
+      `claude-sonnet-4-5`, `claude-opus-4-5` and `gpt-4.1`), hard limits that
+      stop the next call only (a scratch script ran five concurrent $1.50 calls
+      against a $2 hard limit: all five completed, spend ended at $7.50 and the
+      sixth was refused), the open items below, fail-open enforcement, the
+      in-memory-only record store, no auth on `/usage` or the dashboard,
+      Anthropic-only 5-minute caching, the dashboard's missing cache columns
+      and stale `docs/dashboard.png`, no npm release and the stretch goals.
+      Prose only; the full `check` stays green. Next documentation gap: the PDF
+      dossier (`docs/dossier/`).
 
 ## Fixes
 

@@ -24,6 +24,25 @@ whichever matches what you're trying to do:
 The [`docs/` index](docs/README.md) links all four and points you to the right one
 by goal.
 
+## Status
+
+Every milestone in [`spec.md`](spec.md) is done, M0 to M7: metering, pricing,
+budgets, the policy engine, enforcement, OpenTelemetry output, `/usage`, the
+dashboard and prompt caching. The public API was tagged `v1.0.0` after M6, and
+later changes, M7 among them, sit under Unreleased in
+[`CHANGELOG.md`](CHANGELOG.md). [`PROGRESS.md`](PROGRESS.md) has the milestone
+checklist and the notes behind each increment.
+
+`npm run check` runs lint, typecheck, the 253 vitest tests and the build, and CI
+runs the same steps on pushes and pull requests to `main`. Everything is
+exercised offline: the examples and tests use the AI SDK's mock model, so no
+provider key is needed, and no provider package is a dependency. The Anthropic
+`cache_control` markers were checked once against `@ai-sdk/anthropic` in a
+scratch project, but abacus has not been run against a real provider's API.
+There is no PDF dossier yet; [`docs/architecture.md`](docs/architecture.md)
+covers the design. The section [Known limits](#known-limits) lists what it does
+not do.
+
 ## Install
 
 abacus is not on the npm registry yet (and the name `abacus` there belongs to an
@@ -577,6 +596,57 @@ const html = renderUsageDashboard(buildUsageReport(sink.records), {
 });
 writeFileSync('dashboard.html', html); // open in a browser, or screenshot it
 ```
+
+## Known limits
+
+- **The price table is short and hand-kept.** `defaultPrices` covers eight
+  models: `claude-opus-4`, `claude-sonnet-4`, `claude-haiku-4`,
+  `claude-3-5-haiku`, `gpt-4o`, `gpt-4o-mini`, `gemini-2.5-pro` and
+  `gemini-2.5-flash`, plus their dated snapshot ids. Newer ids such as
+  `claude-sonnet-4-5`, `claude-opus-4-5` or `gpt-4.1` are unpriced: those calls
+  are metered with no cost, charge nothing to a budget and are reported through
+  `onUnpricedModel`. Pass your own `PriceTable` (or extend the default) for any
+  other model, and check the rates against the provider's price page.
+- **A hard limit stops the next call, not the current one.** Enforcement reads
+  spend before a call and charges it after, so the call that crosses a limit
+  completes, and calls already in flight when it crosses are not stopped either.
+  Spend can end a window above the hard limit by those calls: five concurrent
+  calls costing $1.50 each against a $2 hard limit all complete, spend ends at
+  $7.50, and the sixth call is refused. The accounting itself is atomic, so
+  no concurrent charge is lost; closing the gap would need spend reserved
+  before each call, which abacus does not do.
+- **Two budgets on the same scope double-charge.** Budgets with the same
+  dimension, key and window share one store bucket, and each charges it, so one
+  $1 call reads back as $2 spent. Give each scope one budget.
+- **A cancelled stream is not recorded.** Metering and charging happen when a
+  stream drains. If the consumer cancels first (a client disconnects mid-answer),
+  the tokens already generated are neither metered nor charged.
+- **A cache hit leaves no record.** When the policy serves a `cache` decision
+  from your cache hook, nothing is metered, so `/usage` does not show how often
+  the policy served cache.
+- **Enforcement fails open.** If the budget store cannot be read or written
+  (Redis down, say), the error goes to `onError` and the call goes ahead
+  unenforced. That keeps the app up at the cost of unbudgeted spend during the
+  outage.
+- **No built-in record store.** `InMemoryMeterSink` keeps records in process
+  memory, so `/usage` and the dashboard forget everything on restart and see
+  one process only. For a shared or durable view, write a `MeterSink` and a
+  `UsageRecordSource` over your own database. Budget spend can already live in
+  Redis through `RedisBudgetStore`.
+- **No authentication on `/usage` or the dashboard.** Mount them behind your own
+  auth check (see [`docs/api.md`](docs/api.md#authentication)).
+- **Prompt caching is Anthropic only, 5-minute cache only.** Breakpoints are
+  written as `providerOptions.anthropic.cacheControl`. The 1-hour cache's write
+  rate is not in the price table, and the Bedrock and AI Gateway marker formats
+  are not handled. The agent loop example simulates Anthropic's cache, so its
+  savings figures show the mechanism, not real billing.
+- **Dashboard gaps.** The per-dimension tables have no cache columns (hit rate
+  and savings appear only as headline cards), and `docs/dashboard.png` was taken
+  before those cards were added.
+- **Not on the npm registry.** Install from git (see [Install](#install)).
+- **Stretch goals not built:** month-end spend forecasts, per-tenant rate
+  limits, and a shadow mode that reports what a policy would do without
+  enforcing it.
 
 ## Development
 
