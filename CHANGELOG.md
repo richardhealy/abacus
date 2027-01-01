@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed (2027-01-02)
+- Newer Claude and OpenAI models were unpriced, so their calls were metered
+  with no cost and charged nothing to any budget. `defaultPrices` now has
+  `claude-opus-5-6`, `claude-sonnet-5-6`, `claude-opus-4-6`,
+  `claude-sonnet-4-6`, `claude-opus-4-5`, `claude-sonnet-4-5`,
+  `claude-haiku-4-5`, `claude-opus-4-1`, `gpt-4.1` and `gpt-4.1-mini`, at the
+  rates published on 2 January 2027 (input, output, cache read and, for
+  Claude, the 5-minute cache write). The pre-4.6 Claude models are reported
+  under dated ids such as `claude-sonnet-4-5-20250929`, which the existing
+  date-stripping lookup prices. Claude Haiku 5.5 is left out because its rate
+  depends on prompt length. 19 new tests (272 total), 17 of which fail against
+  the old table.
+
 ### Docs (2026-12-30)
 - The README now has a Status section (every spec milestone done, 253 tests,
   everything exercised offline against mock models, not yet run against a real

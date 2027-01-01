@@ -395,8 +395,8 @@ trailing snapshot date (`-20250514` or `-2024-08-06`), then the same two on the
 bare id after the last `/`, so a gateway-style `anthropic/claude-opus-4` and the
 dated `claude-opus-4-20250514` the Anthropic API reports both price correctly. A
 dated key in your table wins over the undated one, so you can price a single
-snapshot differently. Only the date is dropped: `claude-opus-4-5` is not priced
-as `claude-opus-4`. `cachedInput` is the
+snapshot differently. Only the date is dropped: `claude-opus-4-5` has its own
+entry and is never priced as `claude-opus-4`. `cachedInput` is the
 discounted prompt-cache read rate and `cacheWriteInput` the prompt-cache write
 rate. Omit either and those tokens bill at the full `input` rate. A model with no entry is metered **without** a cost and surfaced via
 `onUnpricedModel`, never silently billed at `0`.

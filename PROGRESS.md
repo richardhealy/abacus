@@ -383,11 +383,26 @@ without reading every line of source. One deliverable per run, in priority order
       still wins. Metering, enforcement and the cache-savings report all go
       through `priceFor`. 8 new tests (253 total), 6 of which fail on the old
       lookup.
-- Open: newer model versions such as `claude-opus-4-5`, `claude-sonnet-4-5`,
-  `claude-haiku-4-5` or `claude-opus-4-1` have no entry in `defaultPrices` and
-  are not mapped onto the older id (their rates differ), so they are metered
-  with no cost and charge nothing, with one warning per model. Pass your own
-  `PriceTable` for them, or add verified rates to `defaultPrices`.
+- [x] **Newer models were unpriced** (2027-01-02). `claude-opus-4-5`,
+      `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-1` and `gpt-4.1`
+      had no entry in `defaultPrices`, so their calls were metered with no cost
+      and charged nothing to any budget. Added those plus `claude-opus-4-6`,
+      `claude-sonnet-4-6`, `claude-opus-5-6`, `claude-sonnet-5-6` and
+      `gpt-4.1-mini`, with rates read from Anthropic's and OpenAI's price
+      pages and ids from Anthropic's model deprecations page on 2 January
+      2027; the source URLs are in the `defaultPrices` comment. The dated ids
+      the API reports for the pre-4.6 models (`claude-sonnet-4-5-20250929`)
+      price through the date-stripping lookup. `test/default-prices.test.ts`
+      pins each rate and runs a dated Sonnet 4.5 call through metering and an
+      Opus 4.6 call through enforcement. 19 new tests (272 total), 17 fail on
+      the old table.
+- Open: Claude Haiku 5.5 is priced by prompt length (prompts over 100,000
+  tokens cost five times as much, cache reads and writes included), which a
+  flat `ModelPrice` cannot express, so it stays unpriced. Other models on
+  Anthropic's price page (Opus 4.7, 4.8, 5, 5.5, Sonnet 5, 5.5, the Fable
+  models) are not in the table yet; their ids need checking first. The older
+  entries (`claude-opus-4`, `claude-haiku-4`, the Gemini models) were not
+  rechecked in this pass.
 - Open: a cache hit is not metered (no tokens are spent, but it also leaves no
   record that the policy served cache). Not covered by the spec; noted for a
   later pass.

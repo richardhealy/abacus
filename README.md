@@ -33,7 +33,7 @@ later changes, M7 among them, sit under Unreleased in
 [`CHANGELOG.md`](CHANGELOG.md). [`PROGRESS.md`](PROGRESS.md) has the milestone
 checklist and the notes behind each increment.
 
-`npm run check` runs lint, typecheck, the 253 vitest tests and the build, and CI
+`npm run check` runs lint, typecheck, the 272 vitest tests and the build, and CI
 runs the same steps on pushes and pull requests to `main`. Everything is
 exercised offline: the examples and tests use the AI SDK's mock model, so no
 provider key is needed, and no provider package is a dependency. The Anthropic
@@ -202,8 +202,8 @@ Lookups match the exact model id first, then the id without a trailing snapshot
 date (`claude-sonnet-4-20250514` prices as `claude-sonnet-4`, `gpt-4o-2024-08-06`
 as `gpt-4o`), then the same two on the part after the last `/`, so
 `anthropic/claude-opus-4` prices as `claude-opus-4`. Only the date is dropped: a
-newer version such as `claude-opus-4-5` is a different model and needs its own
-entry.
+newer version such as `claude-opus-4-5` is a different model with its own entry,
+never priced as `claude-opus-4`.
 
 ## Prompt caching
 
@@ -599,14 +599,22 @@ writeFileSync('dashboard.html', html); // open in a browser, or screenshot it
 
 ## Known limits
 
-- **The price table is short and hand-kept.** `defaultPrices` covers eight
-  models: `claude-opus-4`, `claude-sonnet-4`, `claude-haiku-4`,
-  `claude-3-5-haiku`, `gpt-4o`, `gpt-4o-mini`, `gemini-2.5-pro` and
-  `gemini-2.5-flash`, plus their dated snapshot ids. Newer ids such as
-  `claude-sonnet-4-5`, `claude-opus-4-5` or `gpt-4.1` are unpriced: those calls
-  are metered with no cost, charge nothing to a budget and are reported through
-  `onUnpricedModel`. Pass your own `PriceTable` (or extend the default) for any
-  other model, and check the rates against the provider's price page.
+- **The price table is hand-kept.** `defaultPrices` covers 18 models, plus
+  their dated snapshot ids: `claude-opus-5-6`, `claude-sonnet-5-6`,
+  `claude-opus-4-6`, `claude-sonnet-4-6`, `claude-opus-4-5`,
+  `claude-sonnet-4-5`, `claude-haiku-4-5`, `claude-opus-4-1`, `claude-opus-4`,
+  `claude-sonnet-4`, `claude-haiku-4`, `claude-3-5-haiku`, `gpt-4o`,
+  `gpt-4o-mini`, `gpt-4.1`, `gpt-4.1-mini`, `gemini-2.5-pro` and
+  `gemini-2.5-flash`. The rates of the eight Claude entries from
+  `claude-opus-4-1` on and of the two `gpt-4.1` entries were checked against
+  the providers' price pages on 2 January 2027; the rest were not rechecked
+  then. Any other model is unpriced: its calls are metered with no cost, charge
+  nothing to a budget and are reported through `onUnpricedModel`. That
+  includes Claude Haiku 5.5, whose rate depends on prompt length (a flat
+  `ModelPrice` cannot express it), and other models on Anthropic's price page
+  that the table does not list yet (Opus 4.7, 4.8, 5 and 5.5, Sonnet 5 and 5.5,
+  and the Fable models). Pass your own `PriceTable` (or extend the default) for
+  any other model, and check the rates against the provider's price page.
 - **A hard limit stops the next call, not the current one.** Enforcement reads
   spend before a call and charges it after, so the call that crosses a limit
   completes, and calls already in flight when it crosses are not stopped either.

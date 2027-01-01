@@ -125,8 +125,9 @@ surfaced through `onUnpricedModel` rather than silently billed at `0`.
 > first, then the id without a trailing snapshot date (`-20250514` or
 > `-2024-08-06`), then the same two on the bare id after the last `/`, so
 > gateway-style and dated ids price correctly against `defaultPrices`. A newer
-> model version (`claude-opus-4-5`) is not mapped onto an older one; add it to
-> your table.
+> model version (`claude-opus-4-5`) is never mapped onto an older one: it is
+> priced only if the table has its own entry. For a model `defaultPrices` does
+> not cover, add it to your table.
 
 ---
 
