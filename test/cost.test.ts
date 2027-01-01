@@ -92,9 +92,10 @@ describe('priceFor', () => {
 
   it('does not map a newer model version onto an older one', () => {
     // claude-opus-4-5 and claude-opus-4-1 are other models with other rates.
-    expect(priceFor('claude-opus-4-5', defaultPrices)).toBeUndefined();
-    expect(priceFor('claude-opus-4-1-20250805', defaultPrices)).toBeUndefined();
-    expect(priceFor('claude-haiku-4-5-20251001', defaultPrices)).toBeUndefined();
+    const table = { 'claude-opus-4': { input: 15, output: 75 } };
+    expect(priceFor('claude-opus-4-5', table)).toBeUndefined();
+    expect(priceFor('claude-opus-4-1-20250805', table)).toBeUndefined();
+    expect(priceFor('claude-opus-4-20250514', table)).toEqual({ input: 15, output: 75 });
   });
 
   it('only treats an eight-digit or YYYY-MM-DD suffix as a date', () => {
